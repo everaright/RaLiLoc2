@@ -23,7 +23,7 @@ RaLiLoc2 is a ROS1 (Noetic) C++ localization backend that estimates the 6-DOF po
 ```text
 ┌─────────────┐   odometry   ┌──────────────────────────────┐
 │  Frontend   │──────────────▶                              │
-│ (DopRIO /   │  radar cloud │        RaLiLoc2 backend      │
+│ (DopRIOLoc /│  radar cloud │        RaLiLoc2 backend      │
 │  irio, …)   │──────────────▶                              │
 └─────────────┘              │  load prior map /Laser_map   │
                              │  crop local submap           │
@@ -80,7 +80,7 @@ Topic names and frames are ROS parameters and can be remapped in the launch file
 ## Repository layout
 
 ```text
-raliloc2/
+RaLiLoc2/
 ├── include/raliloc2/     # public headers
 ├── src/                  # implementation
 ├── launch/               # indoor.launch / outdoor.launch
@@ -104,27 +104,98 @@ raliloc2/
 
 ---
 
-## Build
+## Download and Build
 
-Requires **ROS Noetic** with PCL and Eigen.
+The frontend and backend are built together in one catkin workspace named **`RELOC`**.
+
+### 1. Create the workspace
 
 ```bash
-# from your catkin workspace
+mkdir -p ~/RELOC/src
+cd ~/RELOC/src
+```
+
+### 2. Clone DopRIOLoc and RaLiLoc2
+
+```bash
+git clone https://github.com/everaright/DopRIOLoc.git
+git clone https://github.com/everaright/RaLiLoc2.git
+```
+
+### 3. Build the workspace
+
+Return to the workspace root and run `catkin_make`:
+
+```bash
+cd ~/RELOC
 source /opt/ros/noetic/setup.bash
-catkin_make --pkg raliloc2
-source devel/setup.bash
+catkin_make
+```
+
+### 4. Source the workspace
+
+After the build succeeds:
+
+```bash
+source ~/RELOC/devel/setup.bash
 ```
 
 ---
 
 ## Run
 
-Two self-contained launch profiles are provided:
+For a complete relocalization run, start the frontend, backend, and rosbag in **three separate terminals**. In each terminal, source the ROS and workspace environments first:
 
 ```bash
-roslaunch raliloc2 indoor.launch    # indoor profile
-roslaunch raliloc2 outdoor.launch   # garden / outdoor profile
+source /opt/ros/noetic/setup.bash
+source ~/RELOC/devel/setup.bash
 ```
+
+Before starting, configure the prior LiDAR map path and the initial world-to-map alignment in the frontend's `config/reloc.yaml` as required by your setup.
+
+### 1. Start the DopRIOLoc frontend and prior-map publisher
+
+**Terminal 1:**
+
+```bash
+roslaunch doprio reloc.launch
+```
+
+### 2. Start the RaLiLoc2 backend
+
+**Terminal 2 — choose the launch profile for your environment:**
+
+```bash
+roslaunch raliloc2 outdoor.launch
+```
+
+For an indoor prior map, use:
+
+```bash
+roslaunch raliloc2 indoor.launch
+```
+
+### 3. Play the rosbag
+
+**Terminal 3:**
+
+```bash
+rosbag play <your_bag_file.bag>
+```
+
+The corrected localization outputs are published on `/odom_correct_0` and `/corrected_path`.
+
+### Run the frontend without prior-map relocalization
+
+To run DopRIOLoc as a standalone radar-inertial odometry frontend, use:
+
+```bash
+roslaunch doprio normal.launch
+```
+
+---
+
+## Launch profiles
 
 Each profile pins its own parameter set and can be overridden from the command line:
 
@@ -132,8 +203,8 @@ Each profile pins its own parameter set and can be overridden from the command l
 roslaunch raliloc2 outdoor.launch crop_range:=60.0
 ```
 
-| | `indoor.launch` | `outdoor.launch` |
-|---|---|---|
+| Parameter | `indoor.launch` | `outdoor.launch` |
+|---|---:|---:|
 | `crop_range` | 15.0 | 40.0 |
 | `window_size` / `radar_submap_count` | 10000 / 40 | 30 / 30 |
 | `mmwave_frame_voxel_size` / `mmwave_voxel_size` | 0.0 / 0.0 | 0.45 / 0.45 |
@@ -141,13 +212,6 @@ roslaunch raliloc2 outdoor.launch crop_range:=60.0
 | accept | 200 pts, ratio 0.4, 2 m / 15° | 200 pts, ratio 0.5, 8 m / 25° |
 | `icp_accept_max_rmse` | 0.15 | 0.4 |
 | `icp_min_spread` | 15.0 | 25.0 |
-
-Before launching, make sure the upstream nodes are running:
-
-1. a front end publishing odometry and radar points on `/doprio/odometry` and `/doprio/points` (DopRIO, irio, …),
-2. a prior-map publisher publishing the LiDAR map on `/Laser_map`.
-
-For relocalization from a misaligned starting frame, set `world_to_map_matrix` (16 row-major numbers) to the world → map alignment transform; it defaults to identity.
 
 ---
 
