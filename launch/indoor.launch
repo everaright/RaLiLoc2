@@ -1,0 +1,236 @@
+<launch>
+
+  <!-- indoor.launch
+
+     Indoor profile: complete, standalone parameter set (identical to the previous
+     world_frame_cloud_merger_icp.launch defaults). Override any value from the
+     command line, e.g.  roslaunch raliloc2 indoor.launch crop_range:=20.0
+-->
+  <!-- Topic wiring: overridable so doprio/reloc.launch can include this launch
+       and re-point the backend at the frontend topics. -->
+  <arg name="odom_topic" default="/doprio/odometry" />
+  <arg name="cloud_topic" default="/doprio/points" />
+  <arg name="map_topic" default="/Laser_map" />
+
+  <arg name="map_reload_interval" default="10.0" />
+  <arg name="map_reload_timeout" default="5.0" />
+  <arg name="map_reload_once" default="false" />
+  <arg name="radar_submap_count" default="40" />
+  <arg name="voxel_size" default="0.0" />
+  <arg name="lidar_voxel_size" default="0.0" />
+  <arg name="mmwave_frame_voxel_size" default="0.0" />
+  <arg name="mmwave_voxel_size" default="0.0" />
+  <arg name="icp_max_points" default="5000" />
+  <arg name="accumulate_only_in_smoke" default="false" />
+
+  <!-- Optional tuning overrides; defaults preserve existing non-Garden launches. -->
+  <arg name="crop_range" default="15.0" />
+  <arg name="denoise_ror_radius" default="0.5" />
+  <arg name="denoise_sor_stddev_mul" default="1.5" />
+  <arg name="pointwise_correction_stop_avg_disp_thresh" default="0.01" />
+  <arg name="icp_eval_max_dist_normal" default="0.2" />
+  <arg name="icp_eval_max_dist_line" default="0.2" />
+  <arg name="icp_accept_min_matched" default="200" />
+  <arg name="icp_accept_max_rmse" default="0.15" />
+  <arg name="icp_accept_min_match_ratio" default="0.4" />
+  <arg name="icp_update_trans_limit" default="2.0" />
+  <arg name="icp_update_rotdeg_limit" default="15.0" />
+  <arg name="icp_axis_ratio_thresh" default="5.0" />
+  <arg name="icp_min_spread" default="15.0" />
+  <!-- Radar-LiDAR fused degeneracy covariance (RaLiLoc2 Eq.14-18).
+       omega=0.6 trusts the mmWave cloud more than the LiDAR structure;
+       the paper uses 0.3 (LiDAR dominant). Set 1.0 for pure-radar behavior. -->
+  <arg name="degeneracy_fuse_lidar_enable" default="true" />
+  <arg name="degeneracy_fuse_radar_weight" default="0.75" />
+  <arg name="degeneracy_fuse_match_radius" default="0.8" />
+  <arg name="degeneracy_fuse_match_neighbors" default="5" />
+  <arg name="degeneracy_fuse_min_lidar_points" default="30" />
+  <arg name="degeneracy_fuse_max_lidar_points" default="4000" />
+  <!-- Degeneracy-type hysteresis: stops normal<->line_like<->point_like
+       flapping between keyframes, which is what makes a deferred correction
+       get released in one big step. The band is a multiple of the base
+       thresholds, so the same setting works for indoor (rho ~ 2) and outdoor
+       (rho ~ 100) profiles. enter > exit keeps a real band. -->
+  <arg name="degeneracy_hysteresis_enable" default="true" />
+  <arg name="degeneracy_hysteresis_enter_scale" default="1.2" />
+  <arg name="degeneracy_hysteresis_exit_scale" default="0.8" />
+  <arg name="degeneracy_hysteresis_axis_enter_scale" default="1.2" />
+  <arg name="degeneracy_hysteresis_axis_exit_scale" default="0.8" />
+  <arg name="kf_dist_thresh" default="1.0" />
+  <arg name="kf_angle_thresh" default="10.0" />
+  <!-- Exposed so the indoor/outdoor profiles in indoor.sh / outdoor.sh can
+       override them; the defaults equal the previous hardcoded values. -->
+  <arg name="window_size" default="10000" />
+  <arg name="icp_degenerate_ratio_thresh" default="2" />
+  <arg name="icp_degenerate_ratio_thresh_2d" default="2" />
+  <arg name="map_fine_voxel_small" default="0.2" />
+  <arg name="map_fine_voxel_mid" default="0.3" />
+  <arg name="map_fine_voxel_large" default="0.4" />
+
+  <!-- Every remaining tunable parameter is exposed as an arg so the
+       indoor/outdoor profiles can pin the full set. -->
+  <arg name="path_full_publish_every_n" default="10" />
+  <arg name="max_odom_buffer" default="20000" />
+  <arg name="max_interp_gap" default="0.2" />
+  <arg name="radar_local_z_min" default="-3.0" />
+  <arg name="radar_local_z_max" default="3.0" />
+  <arg name="pose_mode" default="nearest" />
+  <arg name="icp_enable" default="true" />
+  <arg name="icp_min_points" default="50" />
+  <arg name="denoise_ror_enable" default="true" />
+  <arg name="denoise_ror_min_neighbors" default="5" />
+  <arg name="denoise_sor_enable" default="true" />
+  <arg name="denoise_sor_mean_k" default="10" />
+  <arg name="denoise_require_smoke" default="true" />
+  <arg name="denoise_smoke_delay_sec" default="5.0" />
+  <arg name="pointwise_correction_enable" default="true" />
+  <arg name="pointwise_correction_k" default="5" />
+  <arg name="pointwise_correction_sigma" default="1" />
+  <arg name="pointwise_correction_step" default="0.2" />
+  <arg name="icp_iters_per_correction" default="1" />
+  <arg name="radar_covariance_enable" default="true" />
+  <arg name="radar_covariance_neighbors" default="20" />
+  <arg name="radar_covariance_initial_confidence" default="0.05" />
+  <arg name="radar_covariance_growth_rate" default="0.25" />
+  <arg name="radar_covariance_min_quality" default="0.10" />
+  <arg name="radar_covariance_min_stability" default="0.25" />
+  <arg name="radar_covariance_stability_shape_scale" default="0.25" />
+  <arg name="radar_covariance_stability_scale_scale" default="0.50" />
+  <arg name="radar_source_planarity_gate_enable" default="true" />
+  <arg name="radar_source_planarity_neighbors" default="10" />
+  <arg name="radar_source_planarity_min_initial" default="0.10" />
+  <arg name="radar_source_planarity_min_final" default="0.30" />
+  <arg name="publish_nonrigid_final_cloud" default="true" />
+  <arg name="publish_scan_downsampled_cloud" default="true" />
+  <arg name="z_axis_correction_enable" default="true" />
+  <arg name="icp_eval_max_points" default="1200" />
+  <arg name="icp_feature_sample_max_points" default="1500" />
+  <arg name="map_fine_voxel_low_count" default="40000" />
+  <arg name="map_fine_voxel_high_count" default="100000" />
+  <arg name="map_reload_enable" default="true" />
+
+  <node pkg="raliloc2"
+        type="world_frame_cloud_merger_icp_node"
+        name="world_frame_cloud_merger_icp"
+        output="screen">
+    <!-- Topics (defaults match the DopRIO frontend). -->
+    <param name="odom_topic" value="$(arg odom_topic)" />
+    <param name="cloud_topic" value="$(arg cloud_topic)" />
+    <param name="map_topic" value="$(arg map_topic)" />
+    <param name="pub_topic" value="/merged_scan_icp" />
+    <param name="pub_correct_topic" value="/merged_scan_icp_correct" />
+    <param name="pub_odom_correct_topic" value="/odom_correct_0" />
+    <param name="pub_submap_topic" value="/submap_points" />
+  <param name="pub_nonrigid_final_topic" value="/merged_scan_icp_nonrigid_final" />
+  <param name="pub_scan_downsampled_topic" value="/merged_scan_icp_downsampled" />
+    <param name="pub_path_topic" value="/corrected_path" />
+    <param name="pub_raw_path_topic" value="/raw_path" />
+    <param name="pub_raw_pose_topic" value="/raw_pose_incremental" />
+    <param name="pub_corrected_pose_topic" value="/corrected_pose_incremental" />
+    <!-- Publish full nav_msgs/Path once every N cloud frames; PoseStamped is incremental. -->
+    <param name="path_full_publish_every_n" value="$(arg path_full_publish_every_n)" />
+
+    <!-- Frames and buffering.
+         world_to_map_matrix is read by the node from ~world_to_map_matrix,
+         /reloc/world_to_map_matrix, or identity (in that order); it is not
+         pinned here so doprio/reloc.launch can inject it from reloc.yaml. -->
+    <param name="world_frame" value="camera_init" />
+    <param name="body_frame" value="body" />
+    <param name="window_size" value="$(arg window_size)" />
+    <param name="max_odom_buffer" value="$(arg max_odom_buffer)" />
+    <param name="max_interp_gap" value="$(arg max_interp_gap)" />
+    <param name="voxel_size" value="$(arg voxel_size)" />
+    <param name="lidar_voxel_size" value="$(arg lidar_voxel_size)" />
+    <param name="mmwave_frame_voxel_size" value="$(arg mmwave_frame_voxel_size)" />
+    <param name="mmwave_voxel_size" value="$(arg mmwave_voxel_size)" />
+    <param name="radar_local_z_min" value="$(arg radar_local_z_min)" />
+    <param name="radar_local_z_max" value="$(arg radar_local_z_max)" />
+    <param name="pose_mode" value="$(arg pose_mode)" />
+
+    <!-- ICP -->
+    <param name="icp_enable" value="$(arg icp_enable)" />
+    <param name="crop_range" value="$(arg crop_range)" />
+    <param name="icp_min_points" value="$(arg icp_min_points)" />
+    <param name="icp_max_points" value="$(arg icp_max_points)" />
+    <param name="denoise_ror_enable" value="$(arg denoise_ror_enable)" />
+    <param name="denoise_ror_radius" value="$(arg denoise_ror_radius)" />
+    <param name="denoise_ror_min_neighbors" value="$(arg denoise_ror_min_neighbors)" />
+    <param name="denoise_sor_enable" value="$(arg denoise_sor_enable)" />
+    <param name="denoise_sor_mean_k" value="$(arg denoise_sor_mean_k)" />
+    <param name="denoise_sor_stddev_mul" value="$(arg denoise_sor_stddev_mul)" />
+    <param name="denoise_require_smoke" value="$(arg denoise_require_smoke)" />
+    <param name="denoise_smoke_delay_sec" value="$(arg denoise_smoke_delay_sec)" />
+    <param name="smoke_state_topic" value="/smoke_state" />
+    <param name="pointwise_correction_enable" value="$(arg pointwise_correction_enable)" />
+    <param name="pointwise_correction_k" value="$(arg pointwise_correction_k)" />
+    <param name="pointwise_correction_sigma" value="$(arg pointwise_correction_sigma)" />
+    <param name="pointwise_correction_step" value="$(arg pointwise_correction_step)" />
+    <param name="pointwise_correction_stop_avg_disp_thresh" value="$(arg pointwise_correction_stop_avg_disp_thresh)" />
+    <param name="icp_iters_per_correction" value="$(arg icp_iters_per_correction)" />
+    <!-- Dynamic radar-source covariance, refreshed after each pointwise correction. -->
+    <param name="radar_covariance_enable" value="$(arg radar_covariance_enable)" />
+    <param name="radar_covariance_neighbors" value="$(arg radar_covariance_neighbors)" />
+    <param name="radar_covariance_initial_confidence" value="$(arg radar_covariance_initial_confidence)" />
+    <param name="radar_covariance_growth_rate" value="$(arg radar_covariance_growth_rate)" />
+    <param name="radar_covariance_min_quality" value="$(arg radar_covariance_min_quality)" />
+    <param name="radar_covariance_min_stability" value="$(arg radar_covariance_min_stability)" />
+    <param name="radar_covariance_stability_shape_scale" value="$(arg radar_covariance_stability_shape_scale)" />
+    <param name="radar_covariance_stability_scale_scale" value="$(arg radar_covariance_stability_scale_scale)" />
+    <!-- Per-point radar-source planarity admission; recalculated every ICP iteration. -->
+    <param name="radar_source_planarity_gate_enable" value="$(arg radar_source_planarity_gate_enable)" />
+    <param name="radar_source_planarity_neighbors" value="$(arg radar_source_planarity_neighbors)" />
+    <param name="radar_source_planarity_min_initial" value="$(arg radar_source_planarity_min_initial)" />
+    <param name="radar_source_planarity_min_final" value="$(arg radar_source_planarity_min_final)" />
+    <param name="publish_nonrigid_final_cloud" value="$(arg publish_nonrigid_final_cloud)" />
+    <param name="publish_scan_downsampled_cloud" value="$(arg publish_scan_downsampled_cloud)" />
+    <param name="z_axis_correction_enable" value="$(arg z_axis_correction_enable)" />
+    <param name="icp_eval_max_dist_normal" value="$(arg icp_eval_max_dist_normal)" />
+    <param name="icp_eval_max_dist_line" value="$(arg icp_eval_max_dist_line)" />
+    <param name="icp_eval_max_points" value="$(arg icp_eval_max_points)" />
+    <param name="icp_feature_sample_max_points" value="$(arg icp_feature_sample_max_points)" />
+    <param name="map_fine_voxel_low_count" value="$(arg map_fine_voxel_low_count)" />
+    <param name="map_fine_voxel_high_count" value="$(arg map_fine_voxel_high_count)" />
+    <param name="map_fine_voxel_small" value="$(arg map_fine_voxel_small)" />
+    <param name="map_fine_voxel_mid" value="$(arg map_fine_voxel_mid)" />
+    <param name="map_fine_voxel_large" value="$(arg map_fine_voxel_large)" />
+    
+    <param name="radar_submap_count" value="$(arg radar_submap_count)" />
+    <param name="accumulate_only_in_smoke" value="$(arg accumulate_only_in_smoke)" />
+    <param name="icp_accept_min_matched" value="$(arg icp_accept_min_matched)" />
+    <param name="icp_accept_max_rmse" value="$(arg icp_accept_max_rmse)" />
+    <param name="icp_accept_min_match_ratio" value="$(arg icp_accept_min_match_ratio)" />
+    <param name="icp_update_trans_limit" value="$(arg icp_update_trans_limit)" />
+    <param name="icp_update_rotdeg_limit" value="$(arg icp_update_rotdeg_limit)" />
+    
+    <param name="icp_degenerate_ratio_thresh" value="$(arg icp_degenerate_ratio_thresh)" />
+    <param name="icp_degenerate_ratio_thresh_2d" value="$(arg icp_degenerate_ratio_thresh_2d)" />
+    <param name="icp_axis_ratio_thresh" value="$(arg icp_axis_ratio_thresh)" />
+    <param name="icp_min_spread" value="$(arg icp_min_spread)" />
+
+    <!-- Fused radar+LiDAR degeneracy covariance (RaLiLoc2 Eq.14-18). -->
+    <param name="degeneracy_fuse_lidar_enable" value="$(arg degeneracy_fuse_lidar_enable)" />
+    <param name="degeneracy_fuse_radar_weight" value="$(arg degeneracy_fuse_radar_weight)" />
+    <param name="degeneracy_fuse_match_radius" value="$(arg degeneracy_fuse_match_radius)" />
+    <param name="degeneracy_fuse_match_neighbors" value="$(arg degeneracy_fuse_match_neighbors)" />
+    <param name="degeneracy_fuse_min_lidar_points" value="$(arg degeneracy_fuse_min_lidar_points)" />
+    <param name="degeneracy_fuse_max_lidar_points" value="$(arg degeneracy_fuse_max_lidar_points)" />
+
+    <!-- Degeneracy-type hysteresis (anti-flapping of the correction subspace). -->
+    <param name="degeneracy_hysteresis_enable" value="$(arg degeneracy_hysteresis_enable)" />
+    <param name="degeneracy_hysteresis_enter_scale" value="$(arg degeneracy_hysteresis_enter_scale)" />
+    <param name="degeneracy_hysteresis_exit_scale" value="$(arg degeneracy_hysteresis_exit_scale)" />
+    <param name="degeneracy_hysteresis_axis_enter_scale" value="$(arg degeneracy_hysteresis_axis_enter_scale)" />
+    <param name="degeneracy_hysteresis_axis_exit_scale" value="$(arg degeneracy_hysteresis_axis_exit_scale)" />
+
+    <!-- Keyframe -->
+    <param name="kf_dist_thresh" value="$(arg kf_dist_thresh)" />
+    <param name="kf_angle_thresh" value="$(arg kf_angle_thresh)" />
+
+    <!-- Map reload -->
+    <param name="map_reload_enable" value="$(arg map_reload_enable)" />
+    <param name="map_reload_interval" value="$(arg map_reload_interval)" />
+    <param name="map_reload_timeout" value="$(arg map_reload_timeout)" />
+    <param name="map_reload_once" value="$(arg map_reload_once)" />
+
+  </node>
+</launch>
