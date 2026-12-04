@@ -68,6 +68,34 @@ Topic names and frames are ROS parameters and can be remapped in the launch file
 
 ## Download and Build
 
+
+**Environment:** Ubuntu 20.04 and **ROS Noetic**. Install ROS Noetic first, including the ROS packages required by both DopRIOLoc and RaLiLoc2.
+
+Then install the non-ROS system dependencies:
+
+```bash
+sudo apt update
+
+sudo apt install -y \
+    git \
+    build-essential \
+    cmake \
+    libeigen3-dev \
+    libopencv-dev \
+    libboost-all-dev \
+    libpcl-dev \
+    libfmt-dev \
+    libtbb-dev \
+    libgomp1
+```
+
+Notes:
+- `libpcl-dev` provides the PCL components used by the two packages, including common, features, filters, I/O, k-d tree, and visualization.
+- `libboost-all-dev` provides the Boost components required by DopRIOLoc.
+- OpenMP support is provided by the GCC toolchain and its runtime.
+- DopRIOLoc uses the compatible header-only Sophus version bundled in its `third_party/` directory, so a separate Sophus installation is not required.
+
+
 The frontend and backend are built together in one catkin workspace named **`RELOC`**.
 
 In this guide, we use **DopRIO** as the example frontend. We recommend using our tested and integrated DopRIOLoc frontend, as its ROS topic names, message interfaces, and visualization settings have been configured and verified to work with RaLiLoc2. You can find the frontend repository here: [DopRIOLoc](https://github.com/everaright/DopRIOLoc).
