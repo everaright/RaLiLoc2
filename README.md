@@ -20,28 +20,11 @@ RaLiLoc2 is a ROS1 (Noetic) C++ localization backend that estimates the 6-DOF po
 
 ## Pipeline
 
-```text
-┌─────────────┐   odometry   ┌──────────────────────────────┐
-│  Frontend   │──────────────▶                              │
-│ (DopRIOLoc /│  radar cloud │        RaLiLoc2 backend      │
-│  irio, …)   │──────────────▶                              │
-└─────────────┘              │  load prior map /Laser_map   │
-                             │  crop local submap           │
-┌─────────────┐   /Laser_map │  merge radar sliding window   │
-│ prior map   │──────────────▶  denoise + local-height filter│
-│ publisher   │              │  degeneracy analysis (fused)  │
-└─────────────┘              │  coarse→fine ICP              │
-                             │  point-wise correction        │
-                             │  Z-axis refinement            │
-                             │  candidate acceptance         │
-                             │                              │
-                             │  corrected odometry + clouds  │
-                             └──────────────┬───────────────┘
-                                            ▼
-                                    /odom_correct_0
-                                    /corrected_path
-                                    /merged_scan_icp_correct
-```
+<p align="center">
+  <img src="picture/solution.png" width="92%" alt="RaLiLoc2 system pipeline">
+</p>
+
+<p align="center"><em>Overall pipeline of the proposed RaLiLoc2 system.</em></p>
 
 1. Read ROS parameters and register publishers / subscribers.
 2. Load the prior LiDAR map and crop a local submap around the current pose.
@@ -51,6 +34,26 @@ RaLiLoc2 is a ROS1 (Noetic) C++ localization backend that estimates the 6-DOF po
 6. Run coarse-to-fine ICP with planarity analysis, robust point-to-plane residuals and point-wise correction.
 7. Apply acceptance thresholds and rank yaw / Z search candidates.
 8. Publish corrected clouds, odometry, path and diagnostics.
+
+---
+
+## Experimental Results
+
+### Relocalization results on the NTU dataset
+
+<p align="center">
+  <img src="picture/ntu.png" width="100%" alt="Relocalization trajectory comparison on the NTU dataset">
+</p>
+
+<p align="center"><em>Trajectory comparison on the NTU dataset. The figure compares GT, RaLiLoc, RaLiLoc2, DopRio and FastLioLoc.</em></p>
+
+### Ablation study
+
+<p align="center">
+  <img src="picture/ablation.png" width="100%" alt="RaLiLoc2 ablation study">
+</p>
+
+<p align="center"><em>Ablation study comparing the full method, the method without fused covariance, and RaLiLoc alone against ground truth.</em></p>
 
 ---
 
@@ -84,6 +87,7 @@ RaLiLoc2/
 ├── include/raliloc2/     # public headers
 ├── src/                  # implementation
 ├── launch/               # indoor.launch / outdoor.launch
+├── picture/              # README figures
 ├── CMakeLists.txt
 └── package.xml
 ```
