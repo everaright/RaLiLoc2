@@ -60,37 +60,11 @@ Topic names and frames are ROS parameters and can be remapped in the launch file
 
 ---
 
-## Repository layout
-
-```text
-RaLiLoc2/
-├── include/raliloc2/     # public headers
-├── src/                  # implementation
-├── launch/               # indoor.launch / outdoor.launch
-├── picture/              # README figures
-├── CMakeLists.txt
-└── package.xml
-```
-
-| Module | Responsibility |
-|---|---|
-| `raliloc2_common` | shared Eigen/PCL types, point-cloud conversion, SE(3) utilities, voxel downsampling, sampling, numerical helpers |
-| `robust_point_to_plane_icp` | robust point-to-plane residuals, planarity/reliability weighting, prior regularization, degeneracy-aware reduced-DOF updates |
-| `pointwise_correction` | KNN local-plane fitting and point-wise projection |
-| `planarity_analyzer` | KNN covariance analysis for local normals and planarity |
-| `map_manager` | global-map loading/reloading, thread-safe snapshots, local submap cropping |
-| `degeneracy_analyzer` | 3D/2D covariance eigenvalue analysis, spread/axis-ratio checks, direction classification |
-| `alignment_evaluator` | nearest-neighbor matching statistics, match ratio, mean correspondence distance |
-| `candidate_evaluator` | candidate acceptance thresholds and comparison |
-| `icp_optimization_pipeline` | coarse-to-fine ICP and rigid / point-wise alternating refinement |
-| `ros_interface` | ROS parameters, pub/sub, buffers, callbacks, output publication, orchestration |
-| `world_frame_cloud_merger_icp` | minimal executable entry point |
-
----
-
 ## Download and Build
 
 The frontend and backend are built together in one catkin workspace named **`RELOC`**.
+
+In this guide, we use **DopRIO** as the example frontend. We recommend using our tested and integrated DopRIOLoc frontend, as its ROS topic names, message interfaces, and visualization settings have been configured and verified to work with RaLiLoc2. You can find the frontend repository here: [DopRIOLoc](https://github.com/everaright/DopRIOLoc).
 
 ### 1. Create the workspace
 
@@ -112,17 +86,10 @@ Return to the workspace root and run `catkin_make`:
 
 ```bash
 cd ~/RELOC
-source /opt/ros/noetic/setup.bash
 catkin_make
 ```
 
-### 4. Source the workspace
-
 After the build succeeds:
-
-```bash
-source ~/RELOC/devel/setup.bash
-```
 
 ---
 
@@ -131,8 +98,8 @@ source ~/RELOC/devel/setup.bash
 For a complete relocalization run, start the frontend, backend, and rosbag in **three separate terminals**. In each terminal, source the ROS and workspace environments first:
 
 ```bash
-source /opt/ros/noetic/setup.bash
-source ~/RELOC/devel/setup.bash
+cd ~/RELOC
+source devel/setup.bash
 ```
 
 Before starting, configure the prior LiDAR map path and the initial world-to-map alignment in the frontend's `config/reloc.yaml` as required by your setup.
@@ -171,45 +138,18 @@ The corrected localization outputs are published on `/odom_correct_0` and `/corr
 
 ### Run the frontend without prior-map relocalization
 
-To run DopRIOLoc as a standalone radar-inertial odometry frontend, use:
+If you only want to run the frontend in normal mode, without prior-map relocalization, use:
 
 ```bash
 roslaunch doprio normal.launch
 ```
 
+This runs the frontend in the same way as the original **DopRIO**, without starting the RaLiLoc2 backend or applying prior-map correction. We sincerely thank the authors of [DopRIO](https://github.com/chengrui7/DopRIO) for making their work open source.
 ---
 
-## Launch profiles
 
-Each profile pins its own parameter set and can be overridden from the command line:
-
-```bash
-roslaunch raliloc2 outdoor.launch crop_range:=60.0
-```
-
-| Parameter | `indoor.launch` | `outdoor.launch` |
-|---|---:|---:|
-| `crop_range` | 15.0 | 40.0 |
-| `window_size` / `radar_submap_count` | 10000 / 40 | 30 / 30 |
-| `mmwave_frame_voxel_size` / `mmwave_voxel_size` | 0.0 / 0.0 | 0.45 / 0.45 |
-| `icp_max_points` | 5000 | 200000 |
-| accept | 200 pts, ratio 0.4, 2 m / 15° | 200 pts, ratio 0.5, 8 m / 25° |
-| `icp_accept_max_rmse` | 0.15 | 0.4 |
-| `icp_min_spread` | 15.0 | 25.0 |
-
----
-
-## Key parameters
-
-- `crop_range` — radius of the local submap around the current pose.
-- `icp_degenerate_ratio_thresh(_2d)` — degeneracy ratio thresholds (3D / 2D).
-- `degeneracy_fuse_radar_weight` (ω) — radar vs LiDAR weight in the fused covariance.
-- `icp_accept_min_matched` / `icp_accept_min_match_ratio` / `icp_accept_max_rmse` — ICP acceptance gates.
-- `kf_dist_thresh` / `kf_angle_thresh` — keyframe spacing.
-- `world_to_map_matrix` — initial world → map alignment (identity by default).
-
----
 
 ## License
 
-See `package.xml`.
+This project is licensed under the BSD 3-Clause License.
+See the [LICENSE](LICENSE) file for details.
