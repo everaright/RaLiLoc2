@@ -144,7 +144,19 @@ If you only want to run the frontend in normal mode, without prior-map relocaliz
 roslaunch doprio normal.launch
 ```
 
+---
+
 This runs the frontend in the same way as the original **DopRIO**, without starting the RaLiLoc2 backend or applying prior-map correction. We sincerely thank the authors of [DopRIO](https://github.com/chengrui7/DopRIO) for making their work open source.
+
+---
+
+## Contact
+
+We welcome questions, feedback, and discussions. Feel free to contact us at:
+
+- sunhang@whu.edu.cn
+- 2320613026@qq.com
+
 ---
 
 
