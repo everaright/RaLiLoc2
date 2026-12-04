@@ -14,7 +14,7 @@ RaLiLoc2 is a ROS1 (Noetic) C++ localization backend that estimates the 6-DOF po
 
 ## Why RaLiLoc2?
 
-- **Radar–LiDAR fused degeneracy analysis** — instead of treating radar as a drop-in LiDAR replacement, it fuses the radar covariance with the LiDAR map covariance (`C_f = ω·C_r + (1−ω)·C_l`) to classify each frame as `normal`, `line_like` or `point_like`, and adapts the ICP degrees of freedom accordingly.
+- **Radar–LiDAR fused degeneracy analysis** — instead of treating radar as a drop-in LiDAR replacement, it fuses the radar covariance with the LiDAR map covariance to classify each frame as `normal`, `line_like` or `point_like`, and adapts the ICP degrees of freedom accordingly.
 - **Degeneracy-aware correction** — `point_like` frames skip ICP entirely and `line_like` frames freeze the unobservable lateral direction, preventing the "sudden big step" caused by ill-conditioned updates.
 - **Radar–LiDAR Distribution Feature Matching** — we extract spatial distribution features from the synthesized radar point cloud and leverage them to establish feature-level correspondences with the LiDAR point cloud. 😊
 - **Point-wise refinement** — KNN local-plane projection alternates with rigid ICP for finer registration.
