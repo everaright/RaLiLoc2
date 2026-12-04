@@ -10,11 +10,8 @@ RaLiLoc2 is a ROS1 (Noetic) C++ localization backend that estimates the 6-DOF po
 
 - **Radar–LiDAR fused degeneracy analysis** — instead of treating radar as a drop-in LiDAR replacement, it fuses the radar covariance with the LiDAR map covariance (`C_f = ω·C_r + (1−ω)·C_l`) to classify each frame as `normal`, `line_like` or `point_like`, and adapts the ICP degrees of freedom accordingly.
 - **Degeneracy-aware correction** — `point_like` frames skip ICP entirely and `line_like` frames freeze the unobservable lateral direction, preventing the "sudden big step" caused by ill-conditioned updates.
-- **Hysteresis stabilization** — a threshold band keeps the degeneracy type from flapping between keyframes.
-- **Robust point-to-plane ICP** — planarity/reliability weighting, prior regularization and reduced-DOF updates.
+- **Radar–LiDAR Distribution Feature Matching** — we extract spatial distribution features from the synthesized radar point cloud and leverage them to establish feature-level correspondences with the LiDAR point cloud. 😊
 - **Point-wise refinement** — KNN local-plane projection alternates with rigid ICP for finer registration.
-- **1-D Z search** — an explicit height refinement stage around the ICP result.
-- **Reloadable prior map** — thread-safe map snapshots with local submap cropping, so the backend can run online against a large map.
 
 ---
 
@@ -25,15 +22,6 @@ RaLiLoc2 is a ROS1 (Noetic) C++ localization backend that estimates the 6-DOF po
 </p>
 
 <p align="center"><em>Overall pipeline of the proposed RaLiLoc2 system.</em></p>
-
-1. Read ROS parameters and register publishers / subscribers.
-2. Load the prior LiDAR map and crop a local submap around the current pose.
-3. Merge the radar frames into a sliding window; apply local-height and denoising filters.
-4. Classify the scan geometry with the fused radar–LiDAR degeneracy analyzer.
-5. Measure the odometry / predicted candidate against the submap.
-6. Run coarse-to-fine ICP with planarity analysis, robust point-to-plane residuals and point-wise correction.
-7. Apply acceptance thresholds and rank yaw / Z search candidates.
-8. Publish corrected clouds, odometry, path and diagnostics.
 
 ---
 
@@ -64,17 +52,9 @@ RaLiLoc2 is a ROS1 (Noetic) C++ localization backend that estimates the 6-DOF po
 | subscribe | `/doprio/odometry` | `nav_msgs/Odometry` | front-end odometry (world → body) |
 | subscribe | `/doprio/points` | `sensor_msgs/PointCloud2` | radar points in the body frame |
 | subscribe | `/Laser_map` | `sensor_msgs/PointCloud2` | prior LiDAR map (latched) |
-| subscribe | `/smoke_state` | `std_msgs/String` | optional LiDAR ↔ mmWave handover flag |
 | publish | `/odom_correct_0` | `nav_msgs/Odometry` | corrected odometry |
 | publish | `/corrected_path` | `nav_msgs/Path` | corrected trajectory |
-| publish | `/raw_path` | `nav_msgs/Path` | raw front-end trajectory |
-| publish | `/merged_scan_icp` | `sensor_msgs/PointCloud2` | merged radar window |
-| publish | `/merged_scan_icp_correct` | `sensor_msgs/PointCloud2` | ICP-corrected radar window |
-| publish | `/submap_points` | `sensor_msgs/PointCloud2` | cropped local submap |
 | publish | `/merged_scan_icp_nonrigid_final` | `sensor_msgs/PointCloud2` | point-wise refined cloud |
-| publish | `/merged_scan_icp_downsampled` | `sensor_msgs/PointCloud2` | downsampled scan |
-| publish | `/corrected_pose_incremental` | `geometry_msgs/PoseStamped` | per-frame corrected pose |
-| publish | `/raw_pose_incremental` | `geometry_msgs/PoseStamped` | per-frame raw pose |
 
 Topic names and frames are ROS parameters and can be remapped in the launch files.
 
