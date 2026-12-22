@@ -6,7 +6,7 @@
 </p>
 
 
-**4D mmWave Radar-Inertial Relocalization under a LiDAR Point Cloud Prior Map**
+**Map-Aided 4D mmWave Radar-Inertial Odometry under a LiDAR Point Cloud Prior Map**
 
 RaLiLoc2 is a ROS1 (Noetic) C++ localization backend that estimates the 6-DOF pose of a 4D mmWave radar + IMU rig inside a prebuilt LiDAR point-cloud map. It fuses the sparse, noisy radar geometry with the dense LiDAR map structure to stay stable in the degenerate environments where pure radar odometry drifts, and publishes a corrected odometry stream in the map frame.
 
