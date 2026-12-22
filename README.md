@@ -186,6 +186,13 @@ This runs the frontend in the same way as the original **DopRIO**, without start
 
 ---
 
+## Contact us
+
+For questions, suggestions, or collaboration, please contact us at:
+
+- [2320613026@qq.com](mailto:2320613026@qq.com)
+
+---
 
 ## License
 
